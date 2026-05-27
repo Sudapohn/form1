@@ -1,0 +1,1414 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Caregiver Research Application</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Prompt', sans-serif;
+            background-color: #f3f4f6;
+            color: #1f2937;
+        }
+        
+        .hidden { display: none !important; }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* Fancy Radio/Checkbox Buttons */
+        .tap-btn input[type="radio"], .tap-btn input[type="checkbox"] {
+            display: none;
+        }
+        .tap-btn label {
+            display: block;
+            padding: 12px 16px;
+            background-color: white;
+            border: 2px solid #e2e8f0;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            transition: all 0.2s ease-in-out;
+            text-align: center;
+            font-weight: 500;
+        }
+        .tap-btn input[type="radio"]:checked + label,
+        .tap-btn input[type="checkbox"]:checked + label {
+            background-color: #3b82f6;
+            color: white;
+            border-color: #2563eb;
+            box-shadow: 0 4px 6px -1px rgba(59, 130, 246, 0.5);
+        }
+        .tap-btn label:hover {
+            border-color: #93c5fd;
+        }
+
+        /* Likert Scale Buttons */
+        .likert-group {
+            display: flex;
+            gap: 8px;
+            width: 100%;
+        }
+        .likert-btn {
+            flex: 1;
+        }
+        .likert-btn input[type="radio"] { display: none; }
+        .likert-btn label {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            padding: 12px 8px;
+            background-color: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 0.375rem;
+            cursor: pointer;
+            font-size: 0.875rem;
+            text-align: center;
+            transition: all 0.2s;
+            box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+        }
+        /* Color coding for Likert scale */
+        .likert-btn input[value="1"]:checked + label { background-color: #ef4444; color: white; border-color: #dc2626; } /* น้อยที่สุด - Red */
+        .likert-btn input[value="2"]:checked + label { background-color: #f97316; color: white; border-color: #ea580c; } /* น้อย - Orange */
+        .likert-btn input[value="3"]:checked + label { background-color: #eab308; color: white; border-color: #ca8a04; } /* ปานกลาง - Yellow */
+        .likert-btn input[value="4"]:checked + label { background-color: #84cc16; color: white; border-color: #65a30d; } /* มาก - Light Green */
+        .likert-btn input[value="5"]:checked + label { background-color: #22c55e; color: white; border-color: #16a34a; } /* มากที่สุด - Green */
+
+        .likert-btn label:hover { background-color: #f8fafc; }
+        
+        /* Sticky Header for sections */
+        .sticky-header {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background-color: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(4px);
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        /* Toast Notification */
+        #toast {
+            visibility: hidden;
+            min-width: 250px;
+            background-color: #333;
+            color: #fff;
+            text-align: center;
+            border-radius: 8px;
+            padding: 16px;
+            position: fixed;
+            z-index: 1000;
+            left: 50%;
+            bottom: 30px;
+            transform: translateX(-50%);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        #toast.show {
+            visibility: visible;
+            animation: fadein 0.5s, fadeout 0.5s 2.5s;
+        }
+        @keyframes fadein { from {bottom: 0; opacity: 0;} to {bottom: 30px; opacity: 1;} }
+        @keyframes fadeout { from {bottom: 30px; opacity: 1;} to {bottom: 0; opacity: 0;} }
+
+        /* Loader */
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3b82f6;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        
+        #loading-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(255,255,255,0.8);
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <div id="loading-overlay" class="hidden">
+        <div class="loader mb-4"></div>
+        <p class="text-lg font-semibold text-gray-700" id="loading-text">กำลังประมวลผล...</p>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast">ข้อความแจ้งเตือน</div>
+
+    <nav class="bg-blue-800 text-white shadow-md sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center gap-3">
+                    <i class="fa-solid fa-notes-medical text-2xl"></i>
+                    <span class="font-bold text-lg truncate">แอปพลิเคชันแบบสอบถามงานวิจัยผู้ดูแลผู้สูงอายุ</span>
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="switchView('form')" id="nav-form" class="px-3 py-2 rounded-md text-sm font-medium bg-blue-900 text-white hover:bg-blue-700 transition">
+                        <i class="fa-solid fa-pen-to-square mr-1"></i> แบบสอบถาม
+                    </button>
+                    <button onclick="switchView('dashboard')" id="nav-dashboard" class="px-3 py-2 rounded-md text-sm font-medium text-blue-100 hover:bg-blue-700 transition">
+                        <i class="fa-solid fa-chart-line mr-1"></i> Dashboard
+                    </button>
+                    <button onclick="showAdminLogin()" id="nav-admin" class="px-3 py-2 rounded-md text-sm font-medium text-blue-100 hover:bg-blue-700 transition">
+                        <i class="fa-solid fa-user-shield mr-1"></i> ผู้ดูแลระบบ
+                    </button>
+                    <button onclick="showGasConfig()" class="px-3 py-2 rounded-md text-sm font-medium text-amber-200 hover:bg-blue-700 transition ml-2 border border-amber-400">
+                        <i class="fa-solid fa-code mr-1"></i> ตั้งค่า GAS
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        
+        <div id="view-form" class="view-section block">
+            <div class="bg-white rounded-xl shadow-lg overflow-hidden">
+                <div class="p-6 md:p-8 border-b border-gray-200 bg-blue-50">
+                    <h1 class="text-2xl md:text-3xl font-bold text-blue-900 mb-2 text-center">แบบสอบถามงานวิจัย</h1>
+                    <h2 class="text-lg md:text-xl text-blue-700 font-semibold text-center mb-4">การพัฒนาแอปพลิเคชันติดตามเยี่ยมผู้สูงอายุภาวะพึ่งพิง สำหรับผู้ดูแลผู้สูงอายุ (Care Giver) อำเภอหนองแสง จังหวัดอุดรธานี</h2>
+                    <div class="bg-white p-4 rounded-lg border border-blue-100 text-sm text-gray-700 shadow-sm">
+                        <p class="font-bold mb-1"><i class="fa-solid fa-circle-info text-blue-500 mr-1"></i> คำชี้แจง</p>
+                        <p>แบบสอบถามนี้จัดทำขึ้นเพื่อเก็บข้อมูลปัญหา อุปสรรค และความต้องการ การติดตามเยี่ยมผู้สูงอายุภาวะพึ่งพิง ข้อมูลของท่านจะถูกเก็บเป็นความลับและใช้เพื่อการวิจัยเท่านั้น</p>
+                    </div>
+                </div>
+
+                <form id="researchForm" class="p-6 md:p-8">
+                    <!-- Progress Bar -->
+                    <div class="mb-8">
+                        <div class="flex justify-between text-xs font-medium text-gray-500 mb-1">
+                            <span>ส่วนที่ 1: ข้อมูลทั่วไป</span>
+                            <span>ส่วนที่ 2: ปัญหาและอุปสรรค</span>
+                            <span>ส่วนที่ 3: ความต้องการ</span>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-2.5">
+                            <div id="progressBar" class="bg-blue-600 h-2.5 rounded-full transition-all duration-500" style="width: 33%"></div>
+                        </div>
+                    </div>
+
+                    <div id="section1" class="form-section block">
+                        <h3 class="text-xl font-bold text-gray-800 mb-6 pb-2 border-b-2 border-blue-500">ส่วนที่ 1 : ข้อมูลทั่วไปของผู้ดูแลผู้สูงอายุ</h3>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <!-- Q0 Auto Record ID -->
+                            <div class="bg-blue-50 p-5 rounded-lg border border-blue-200 shadow-sm md:col-span-2 mb-2 flex flex-col sm:flex-row items-start sm:items-center justify-between">
+                                <div>
+                                    <label class="block text-blue-900 font-bold mb-1"><i class="fa-solid fa-hashtag mr-2"></i>รหัสแบบสอบถาม (Record ID)</label>
+                                    <p class="text-xs text-blue-700">ระบบสร้างรหัสให้อัตโนมัติ เพื่อใช้ในการอ้างอิง</p>
+                                </div>
+                                <input type="text" id="record_id_display" name="record_id" readonly class="mt-3 sm:mt-0 w-full sm:w-auto bg-white border-2 border-blue-300 text-blue-800 font-bold text-lg text-center px-4 py-2 rounded-md shadow-inner outline-none">
+                            </div>
+
+                            <!-- Q1 Gender -->
+                            <div class="bg-gray-50 p-5 rounded-lg border border-gray-200 shadow-sm">
+                                <label class="block text-gray-700 font-semibold mb-3">1. เพศ <span class="text-red-500">*</span></label>
+                                <div class="flex gap-4 tap-btn">
+                                    <div class="flex-1">
+                                        <input type="radio" id="g_male" name="gender" value="ชาย" required>
+                                        <label for="g_male"><i class="fa-solid fa-person mr-2"></i>ชาย</label>
+                                    </div>
+                                    <div class="flex-1">
+                                        <input type="radio" id="g_female" name="gender" value="หญิง">
+                                        <label for="g_female"><i class="fa-solid fa-person-dress mr-2"></i>หญิง</label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Q2 Age (Numeric Input) -->
+                            <div class="bg-gray-50 p-5 rounded-lg border border-gray-200 shadow-sm">
+                                <label class="block text-gray-700 font-semibold mb-3">2. อายุ (ปี) <span class="text-red-500">*</span></label>
+                                <div class="flex items-center gap-3">
+                                    <input type="number" id="a_input" name="age" min="15" max="100" required placeholder="ระบุอายุ..." class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 text-lg transition shadow-sm outline-none">
+                                    <span class="text-gray-600 font-medium whitespace-nowrap">ปี</span>
+                                </div>
+                            </div>
+
+                            <!-- Q3 Education -->
+                            <div class="bg-gray-50 p-5 rounded-lg border border-gray-200 shadow-sm md:col-span-2">
+                                <label class="block text-gray-700 font-semibold mb-3">3. ระดับการศึกษาสูงสุด <span class="text-red-500">*</span></label>
+                                <div class="grid grid-cols-2 md:grid-cols-5 gap-3 tap-btn">
+                                    <div><input type="radio" id="e_1" name="education" value="ประถมศึกษา" required><label for="e_1">ประถมฯ</label></div>
+                                    <div><input type="radio" id="e_2" name="education" value="มัธยมศึกษา"><label for="e_2">มัธยมฯ</label></div>
+                                    <div><input type="radio" id="e_3" name="education" value="อนุปริญญา/ปวส."><label for="e_3">ปวส./อนุปริญญา</label></div>
+                                    <div><input type="radio" id="e_4" name="education" value="ปริญญาตรี"><label for="e_4">ปริญญาตรี</label></div>
+                                    <div><input type="radio" id="e_5" name="education" value="สูงกว่าปริญญาตรี"><label for="e_5">สูงกว่า ป.ตรี</label></div>
+                                </div>
+                            </div>
+
+                            <!-- Q4 Experience (Numeric Input) -->
+                            <div class="bg-gray-50 p-5 rounded-lg border border-gray-200 shadow-sm">
+                                <label class="block text-gray-700 font-semibold mb-3">4. ระยะเวลาทำหน้าที่ผู้ดูแล <span class="text-red-500">*</span></label>
+                                <div class="flex items-center gap-3">
+                                    <input type="number" id="exp_input" name="experience" min="0" step="0.1" required placeholder="ระบุจำนวนปี..." class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 text-lg transition shadow-sm outline-none">
+                                    <span class="text-gray-600 font-medium whitespace-nowrap">ปี</span>
+                                </div>
+                            </div>
+
+                            <!-- Q5 Quantity (Numeric Input) -->
+                            <div class="bg-gray-50 p-5 rounded-lg border border-gray-200 shadow-sm">
+                                <label class="block text-gray-700 font-semibold mb-3">5. จำนวนผู้สูงอายุที่ดูแล <span class="text-red-500">*</span></label>
+                                <div class="flex items-center gap-3">
+                                    <input type="number" id="q_input" name="quantity" min="1" required placeholder="ระบุจำนวนคน..." class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 text-lg transition shadow-sm outline-none">
+                                    <span class="text-gray-600 font-medium whitespace-nowrap">คน</span>
+                                </div>
+                            </div>
+
+                            <!-- Q6 Training -->
+                            <div class="bg-gray-50 p-5 rounded-lg border border-gray-200 shadow-sm md:col-span-2">
+                                <label class="block text-gray-700 font-semibold mb-3">6. ท่านได้รับการอบรมหลักสูตรผู้ดูแลผู้สูงอายุหรือไม่ <span class="text-red-500">*</span></label>
+                                <div class="flex flex-col gap-3">
+                                    <div class="flex gap-4 tap-btn">
+                                        <div class="flex-1">
+                                            <input type="radio" id="t_1" name="training" value="ผ่านการอบรม" required onchange="document.getElementById('training_detail').classList.remove('hidden'); document.getElementById('training_detail_input').required = true;">
+                                            <label for="t_1">ผ่านการอบรม</label>
+                                        </div>
+                                        <div class="flex-1">
+                                            <input type="radio" id="t_2" name="training" value="ยังไม่เคยผ่านการอบรม" onchange="document.getElementById('training_detail').classList.add('hidden'); document.getElementById('training_detail_input').required = false; document.getElementById('training_detail_input').value = '';">
+                                            <label for="t_2">ยังไม่เคยผ่าน</label>
+                                        </div>
+                                    </div>
+                                    <div id="training_detail" class="hidden mt-2">
+                                        <input type="text" id="training_detail_input" name="training_detail" placeholder="โปรดระบุหลักสูตรที่ผ่านการอบรม" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Q7 Smartphone Skill -->
+                            <div class="bg-gray-50 p-5 rounded-lg border border-gray-200 shadow-sm md:col-span-2">
+                                <label class="block text-gray-700 font-semibold mb-3">7. ระดับทักษะการใช้สมาร์ทโฟนและแอปพลิเคชัน <span class="text-red-500">*</span></label>
+                                <div class="grid grid-cols-2 md:grid-cols-4 gap-3 tap-btn">
+                                    <div><input type="radio" id="s_1" name="smartphone_skill" value="ใช้ได้คล่อง" required><label for="s_1">ใช้ได้คล่อง</label></div>
+                                    <div><input type="radio" id="s_2" name="smartphone_skill" value="ใช้ได้บ้าง"><label for="s_2">ใช้ได้บ้าง</label></div>
+                                    <div><input type="radio" id="s_3" name="smartphone_skill" value="ใช้ไม่ค่อยคล่อง"><label for="s_3">ไม่ค่อยคล่อง</label></div>
+                                    <div><input type="radio" id="s_4" name="smartphone_skill" value="ไม่เคยใช้สมาร์ทโฟน"><label for="s_4">ไม่เคยใช้</label></div>
+                                </div>
+                            </div>
+
+                            <!-- Q8 App Usage -->
+                            <div class="bg-gray-50 p-5 rounded-lg border border-gray-200 shadow-sm md:col-span-2">
+                                <label class="block text-gray-700 font-semibold mb-3">8. ท่านเคยใช้แอปพลิเคชันเพื่องานสาธารณสุขหรือไม่ <span class="text-red-500">*</span></label>
+                                <div class="flex flex-col gap-3">
+                                    <div class="flex gap-4 tap-btn">
+                                        <div class="flex-1">
+                                            <input type="radio" id="app_1" name="app_usage" value="เคยใช้" required onchange="document.getElementById('app_detail').classList.remove('hidden'); document.getElementById('app_detail_input').required = true;">
+                                            <label for="app_1">เคยใช้</label>
+                                        </div>
+                                        <div class="flex-1">
+                                            <input type="radio" id="app_2" name="app_usage" value="ไม่เคยใช้" onchange="document.getElementById('app_detail').classList.add('hidden'); document.getElementById('app_detail_input').required = false; document.getElementById('app_detail_input').value = '';">
+                                            <label for="app_2">ไม่เคยใช้</label>
+                                        </div>
+                                    </div>
+                                    <div id="app_detail" class="hidden mt-2">
+                                        <input type="text" id="app_detail_input" name="app_detail" placeholder="โปรดระบุชื่อแอปฯ ที่เคยใช้ (เช่น หมอพร้อม, อสม.ออนไลน์)" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mt-8 flex justify-end">
+                            <button type="button" onclick="nextSection(2)" class="bg-blue-600 text-white px-6 py-3 rounded-lg font-bold hover:bg-blue-700 shadow-md transition flex items-center gap-2">
+                                ถัดไป ส่วนที่ 2 <i class="fa-solid fa-arrow-right"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="section2" class="form-section hidden">
+                        <div class="sticky-header py-4 mb-6">
+                            <h3 class="text-xl font-bold text-gray-800">ส่วนที่ 2: ปัญหาและอุปสรรคในการติดตามเยี่ยมผู้สูงอายุ</h3>
+                            <p class="text-sm text-gray-600 mt-1">ระดับปัญหา: 5=มากที่สุด, 4=มาก, 3=ปานกลาง, 2=น้อย, 1=น้อยที่สุด</p>
+                            <!-- Legend for Likert -->
+                            <div class="flex text-xs text-center mt-2 border rounded overflow-hidden">
+                                <div class="flex-1 bg-red-500 text-white py-1">1:น้อยที่สุด</div>
+                                <div class="flex-1 bg-orange-500 text-white py-1">2:น้อย</div>
+                                <div class="flex-1 bg-yellow-500 text-white py-1">3:ปานกลาง</div>
+                                <div class="flex-1 bg-lime-500 text-white py-1">4:มาก</div>
+                                <div class="flex-1 bg-green-500 text-white py-1">5:มากที่สุด</div>
+                            </div>
+                        </div>
+
+                        <div id="prob-container" class="space-y-8">
+                            <!-- Container for JS generated Likert questions -->
+                        </div>
+
+                        <div class="mt-8 flex justify-between">
+                            <button type="button" onclick="nextSection(1)" class="bg-gray-500 text-white px-6 py-3 rounded-lg font-bold hover:bg-gray-600 shadow-md transition flex items-center gap-2">
+                                <i class="fa-solid fa-arrow-left"></i> ย้อนกลับ
+                            </button>
+                            <button type="button" onclick="nextSection(3)" class="bg-blue-600 text-white px-6 py-3 rounded-lg font-bold hover:bg-blue-700 shadow-md transition flex items-center gap-2">
+                                ถัดไป ส่วนที่ 3 <i class="fa-solid fa-arrow-right"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="section3" class="form-section hidden">
+                        <div class="sticky-header py-4 mb-6">
+                            <h3 class="text-xl font-bold text-gray-800">ส่วนที่ 3: ความต้องการระบบการติดตามเยี่ยมผู้สูงอายุ</h3>
+                            <p class="text-sm text-gray-600 mt-1">ระดับความต้องการ: 5=มากที่สุด, 4=มาก, 3=ปานกลาง, 2=น้อย, 1=น้อยที่สุด</p>
+                            <!-- Legend for Likert -->
+                            <div class="flex text-xs text-center mt-2 border rounded overflow-hidden">
+                                <div class="flex-1 bg-red-500 text-white py-1">1:น้อยที่สุด</div>
+                                <div class="flex-1 bg-orange-500 text-white py-1">2:น้อย</div>
+                                <div class="flex-1 bg-yellow-500 text-white py-1">3:ปานกลาง</div>
+                                <div class="flex-1 bg-lime-500 text-white py-1">4:มาก</div>
+                                <div class="flex-1 bg-green-500 text-white py-1">5:มากที่สุด</div>
+                            </div>
+                        </div>
+
+                        <div id="need-container" class="space-y-8">
+                            <!-- Container for JS generated Likert questions -->
+                        </div>
+
+                        <div class="mt-8 flex justify-between bg-gray-50 p-4 rounded-lg border border-gray-200">
+                            <button type="button" onclick="nextSection(2)" class="bg-gray-500 text-white px-6 py-3 rounded-lg font-bold hover:bg-gray-600 shadow-md transition flex items-center gap-2">
+                                <i class="fa-solid fa-arrow-left"></i> ย้อนกลับ
+                            </button>
+                            <button type="submit" class="bg-green-600 text-white px-8 py-3 rounded-lg font-bold text-lg hover:bg-green-700 shadow-lg transition flex items-center gap-2 transform hover:scale-105">
+                                <i class="fa-solid fa-cloud-arrow-up"></i> บันทึกข้อมูลแบบสอบถาม
+                            </button>
+                        </div>
+                    </div>
+
+                </form>
+            </div>
+        </div>
+
+        <div id="view-dashboard" class="view-section hidden space-y-6">
+            <div class="bg-white rounded-xl shadow-lg p-6 flex justify-between items-center border-l-4 border-blue-500">
+                <div>
+                    <h2 class="text-2xl font-bold text-gray-800">แดชบอร์ดสรุปผลการวิจัย</h2>
+                    <p class="text-gray-500 text-sm">อัปเดตข้อมูลล่าสุดเมื่อ: <span id="lastSyncTime">ยังไม่ได้ซิงค์ข้อมูล</span></p>
+                </div>
+                <div class="flex gap-2">
+                    <span id="gasStatusIndicator" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
+                        <i class="fa-solid fa-circle-exclamation mr-1"></i> เชื่อมต่อ Local Data (ตั้งค่า GAS เพื่อใช้ข้อมูลจริง)
+                    </span>
+                    <button onclick="fetchDataFromGAS()" class="bg-blue-600 text-white px-4 py-2 rounded shadow hover:bg-blue-700 transition flex items-center gap-2">
+                        <i class="fa-solid fa-rotate-right"></i> ดึงข้อมูลล่าสุด
+                    </button>
+                </div>
+            </div>
+
+            <!-- Stats Overview -->
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+                <div class="bg-white rounded-xl shadow p-6 border-b-4 border-blue-500">
+                    <div class="text-gray-500 text-sm font-medium">จำนวนผู้ตอบแบบสอบถามทั้งหมด</div>
+                    <div class="mt-2 text-4xl font-bold text-gray-800" id="dash-total-n">0</div>
+                    <div class="text-xs text-green-500 mt-2"><i class="fa-solid fa-arrow-trend-up"></i> ราย</div>
+                </div>
+                <div class="bg-white rounded-xl shadow p-6 border-b-4 border-red-500">
+                    <div class="text-gray-500 text-sm font-medium">ค่าเฉลี่ยปัญหา/อุปสรรค รวม</div>
+                    <div class="mt-2 text-4xl font-bold text-red-600" id="dash-avg-prob">0.00</div>
+                    <div class="text-xs text-gray-500 mt-2">จากคะแนนเต็ม 5</div>
+                </div>
+                <div class="bg-white rounded-xl shadow p-6 border-b-4 border-green-500">
+                    <div class="text-gray-500 text-sm font-medium">ค่าเฉลี่ยความต้องการ รวม</div>
+                    <div class="mt-2 text-4xl font-bold text-green-600" id="dash-avg-need">0.00</div>
+                    <div class="text-xs text-gray-500 mt-2">จากคะแนนเต็ม 5</div>
+                </div>
+                <div class="bg-white rounded-xl shadow p-6 border-b-4 border-purple-500">
+                    <div class="text-gray-500 text-sm font-medium">สัดส่วนผู้ใช้แอปฯเป็น (คล่อง/บ้าง)</div>
+                    <div class="mt-2 text-4xl font-bold text-purple-600" id="dash-tech-skill">0%</div>
+                    <div class="text-xs text-gray-500 mt-2">ความพร้อมในการใช้ระบบใหม่</div>
+                </div>
+            </div>
+
+            <!-- Charts Row 1 -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Demographics Chart -->
+                <div class="bg-white rounded-xl shadow p-6">
+                    <h3 class="text-lg font-bold text-gray-800 mb-4 border-b pb-2">ข้อมูลทั่วไป (อายุ และ ประสบการณ์)</h3>
+                    <div class="flex flex-col md:flex-row gap-4 h-64">
+                        <div class="flex-1 relative w-full h-full"><canvas id="chartAge"></canvas></div>
+                        <div class="flex-1 relative w-full h-full"><canvas id="chartExp"></canvas></div>
+                    </div>
+                </div>
+
+                <!-- Mean Comparison Chart -->
+                <div class="bg-white rounded-xl shadow p-6">
+                    <h3 class="text-lg font-bold text-gray-800 mb-4 border-b pb-2">เปรียบเทียบค่าเฉลี่ย ปัญหา vs ความต้องการ (รายด้าน)</h3>
+                    <div class="relative w-full h-64"><canvas id="chartRadar"></canvas></div>
+                </div>
+            </div>
+
+            <!-- Detailed Analysis Tables -->
+            <div class="bg-white rounded-xl shadow p-6">
+                <h3 class="text-lg font-bold text-gray-800 mb-4 border-b pb-2">ตารางวิเคราะห์ข้อมูลเชิงปริมาณ (x̄, SD) เรียงตามลำดับความสำคัญ</h3>
+                
+                <div class="mb-4 flex gap-4">
+                    <button onclick="renderAnalysisTable('prob')" id="btn-tab-prob" class="px-4 py-2 bg-blue-600 text-white rounded font-medium">ด้านปัญหาและอุปสรรค</button>
+                    <button onclick="renderAnalysisTable('need')" id="btn-tab-need" class="px-4 py-2 bg-gray-200 text-gray-700 rounded font-medium hover:bg-gray-300">ด้านความต้องการระบบ</button>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-200 border">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">ด้าน/ตัวแปร</th>
+                                <th class="px-6 py-3 text-center text-xs font-bold text-gray-500 uppercase tracking-wider w-24">Mean (x̄)</th>
+                                <th class="px-6 py-3 text-center text-xs font-bold text-gray-500 uppercase tracking-wider w-24">S.D.</th>
+                                <th class="px-6 py-3 text-center text-xs font-bold text-gray-500 uppercase tracking-wider w-32">ระดับความสำคัญ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="analysisTableBody" class="bg-white divide-y divide-gray-200">
+                            <!-- Table rows injected by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div id="view-admin" class="view-section hidden space-y-6">
+            <div class="bg-white rounded-xl shadow-lg p-6 border-t-4 border-red-800">
+                <div class="flex justify-between items-center mb-6 border-b pb-4">
+                    <h2 class="text-2xl font-bold text-gray-800"><i class="fa-solid fa-lock text-red-600 mr-2"></i>ระบบจัดการข้อมูล (Admin Only)</h2>
+                    <button onclick="logoutAdmin()" class="bg-red-100 text-red-700 px-3 py-1 rounded text-sm hover:bg-red-200">ออกจากระบบ</button>
+                </div>
+
+                <div class="mb-4 bg-yellow-50 border-l-4 border-yellow-400 p-4 rounded">
+                    <div class="flex">
+                        <div class="flex-shrink-0"><i class="fa-solid fa-triangle-exclamation text-yellow-400"></i></div>
+                        <div class="ml-3">
+                            <p class="text-sm text-yellow-700">คลิกที่แถวข้อมูลเพื่อดูรายละเอียด ตรวจสอบ Missing Data หรือทำการแก้ไขข้อมูลดิบ</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Admin Data Table -->
+                <div class="overflow-x-auto bg-white rounded border">
+                    <table class="min-w-full divide-y divide-gray-200 text-sm">
+                        <thead class="bg-gray-800 text-white">
+                            <tr>
+                                <th class="px-4 py-3 text-left font-medium">ID/เวลา</th>
+                                <th class="px-4 py-3 text-left font-medium">เพศ/อายุ</th>
+                                <th class="px-4 py-3 text-center font-medium">จำนวนตัวแปรที่ตอบ (จาก 57)</th>
+                                <th class="px-4 py-3 text-center font-medium">สถานะ</th>
+                                <th class="px-4 py-3 text-center font-medium">จัดการ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="adminTableBody" class="divide-y divide-gray-200">
+                            <!-- Rows injected by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal: Admin Login -->
+    <div id="modal-login" class="fixed inset-0 z-50 hidden bg-black bg-opacity-50 flex justify-center items-center backdrop-blur-sm">
+        <div class="bg-white p-8 rounded-xl shadow-2xl max-w-sm w-full transform transition-all scale-100">
+            <h3 class="text-xl font-bold text-gray-900 mb-2 text-center"><i class="fa-solid fa-shield-halved text-blue-600 mr-2"></i>เข้าสู่ระบบจัดการ</h3>
+            <p class="text-sm text-gray-500 mb-6 text-center">กรุณาใส่รหัสผ่านเพื่อเข้าถึงข้อมูลดิบ (Hint: admin/1234)</p>
+            <div class="mb-4">
+                <label class="block text-gray-700 text-sm font-bold mb-2">Username</label>
+                <input type="text" id="login-user" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:ring-2 focus:ring-blue-500" value="admin">
+            </div>
+            <div class="mb-6">
+                <label class="block text-gray-700 text-sm font-bold mb-2">Password</label>
+                <input type="password" id="login-pass" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 mb-3 leading-tight focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="••••••••">
+                <p id="login-error" class="text-red-500 text-xs italic hidden">รหัสผ่านไม่ถูกต้อง</p>
+            </div>
+            <div class="flex items-center justify-between">
+                <button onclick="closeModal('modal-login')" class="text-gray-500 hover:text-gray-800 text-sm font-medium">ยกเลิก</button>
+                <button onclick="attemptLogin()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded focus:outline-none shadow-md">เข้าสู่ระบบ</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Edit Record -->
+    <div id="modal-edit" class="fixed inset-0 z-50 hidden bg-black bg-opacity-50 flex justify-center items-center backdrop-blur-sm p-4">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col">
+            <div class="p-4 border-b flex justify-between items-center bg-gray-50 rounded-t-xl">
+                <h3 class="text-lg font-bold text-gray-900">แก้ไขข้อมูล: <span id="edit-record-id" class="text-blue-600"></span></h3>
+                <button onclick="closeModal('modal-edit')" class="text-gray-400 hover:text-red-500"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <div class="p-6 overflow-y-auto flex-grow" id="edit-form-container">
+                <!-- Dynamically generated inputs for editing -->
+                <p class="text-center text-gray-500"><i class="fa-solid fa-spinner fa-spin mr-2"></i>กำลังโหลดข้อมูล...</p>
+            </div>
+            <div class="p-4 border-t bg-gray-50 rounded-b-xl flex justify-end gap-3">
+                <button onclick="closeModal('modal-edit')" class="px-4 py-2 bg-gray-200 text-gray-800 rounded font-medium hover:bg-gray-300">ยกเลิก</button>
+                <button onclick="saveEditedRecord()" class="px-4 py-2 bg-green-600 text-white rounded font-medium hover:bg-green-700 shadow flex items-center gap-2">
+                    <i class="fa-solid fa-floppy-disk"></i> บันทึกการแก้ไข
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: GAS Setup Instructions -->
+    <div id="modal-gas" class="fixed inset-0 z-50 hidden bg-black bg-opacity-50 flex justify-center items-center backdrop-blur-sm p-4">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col">
+            <div class="p-4 border-b flex justify-between items-center bg-blue-900 text-white rounded-t-xl">
+                <h3 class="text-lg font-bold"><i class="fa-solid fa-code mr-2"></i>การตั้งค่า Google Apps Script (Backend)</h3>
+                <button onclick="closeModal('modal-gas')" class="text-blue-200 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <div class="p-6 overflow-y-auto flex-grow text-sm text-gray-700 space-y-4">
+                
+                <div class="bg-yellow-50 border border-yellow-200 p-4 rounded text-yellow-800">
+                    <strong>สถานะปัจจุบัน:</strong> <span id="gasStatusText">บันทึกข้อมูลลง LocalStorage (ยังไม่ได้เชื่อมต่อ Google Sheets)</span><br>
+                    <div class="mt-2 flex items-center gap-2">
+                        <label class="font-bold">Webhook URL:</label>
+                        <input type="text" id="gas-url-input" class="flex-grow border rounded px-2 py-1 text-sm" placeholder="วาง URL จาก Google Apps Script ที่นี่ (https://script.google.com/macros/s/.../exec)">
+                        <button onclick="saveGasUrl()" class="bg-blue-600 text-white px-3 py-1 rounded hover:bg-blue-700">บันทึก</button>
+                    </div>
+                </div>
+
+                <h4 class="font-bold text-lg text-gray-900 border-b pb-2 mt-6">ขั้นตอนการติดตั้ง Backend</h4>
+                <ol class="list-decimal pl-5 space-y-2">
+                    <li>สร้าง <strong>Google Sheets</strong> ใหม่ และเปลี่ยนชื่อแผ่นงานแรกเป็น <code>Data</code></li>
+                    <li>ไปที่เมนู <strong>ส่วนขยาย (Extensions)</strong> > <strong>Apps Script</strong></li>
+                    <li>ลบโค้ดเดิมออกทั้งหมด และ <strong>คัดลอกโค้ดด้านล่าง</strong> ไปวาง</li>
+                    <li>กดปุ่ม <strong>บันทึก (Save)</strong> (ไอคอนแผ่นดิสก์)</li>
+                    <li>เลือกฟังก์ชัน <code>setupSheet</code> ในแถบด้านบน แล้วกด <strong>เรียกใช้ (Run)</strong> เพื่อสร้างหัวตาราง 65 คอลัมน์อัตโนมัติ (กดยืนยันสิทธิ์การเข้าถึงให้เรียบร้อย)</li>
+                    <li>กดปุ่ม <strong>การทำให้ใช้งานได้ (Deploy)</strong> > <strong>การทำให้ใช้งานได้รายการใหม่ (New deployment)</strong></li>
+                    <li>เลือกประเภท <strong>เว็บแอป (Web app)</strong> 
+                        <ul class="list-disc pl-5 mt-1 text-gray-600">
+                            <li>คำอธิบาย: v1</li>
+                            <li>ผู้มีสิทธิ์เข้าถึง: <strong>ทุกคน (Anyone)</strong></li>
+                        </ul>
+                    </li>
+                    <li>กด <strong>ทำให้ใช้งานได้ (Deploy)</strong> คัดลอก "URL ของเว็บแอป" มาวางในช่องด้านบน</li>
+                </ol>
+
+                <div class="relative mt-4">
+                    <div class="absolute top-0 right-0 p-2">
+                        <button onclick="copyGasCode()" class="bg-gray-800 text-white px-2 py-1 rounded text-xs hover:bg-gray-700"><i class="fa-solid fa-copy mr-1"></i>Copy Code</button>
+                    </div>
+                    <pre class="bg-gray-100 p-4 rounded border overflow-x-auto text-xs font-mono text-gray-800">
+/* =========================================
+   GAS Backend: Caregiver Research App
+   ========================================= */
+
+const SHEET_NAME = 'Data';
+
+// 1. Run this function ONCE to generate columns automatically
+function setupSheet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = ss.getSheetByName(SHEET_NAME);
+  if (!sheet) {
+    sheet = ss.insertSheet(SHEET_NAME);
+  }
+  
+  // Define Schema
+  const headers = [
+    'Timestamp', 'Record_ID',
+    'Gender', 'Age', 'Education', 'Experience', 'Quantity', 'Training', 'Training_Detail', 'Smartphone_Skill', 'App_Usage', 'App_Detail'
+  ];
+  
+  // Add Part 2 (P1_1 to P6_27)
+  for(let i=1; i<=27; i++) headers.push('P_V' + i);
+  // Add Part 3 (N1_1 to N6_30)
+  for(let i=1; i<=30; i++) headers.push('N_V' + i);
+  
+  // Set headers
+  sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+  sheet.getRange(1, 1, 1, headers.length).setFontWeight('bold').setBackground('#d9ead3');
+  
+  // Freeze top row
+  sheet.setFrozenRows(1);
+  return "Sheet setup complete!";
+}
+
+// 2. Handle POST requests from Web App
+function doPost(e) {
+  try {
+    const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAME);
+    const data = JSON.parse(e.postData.contents);
+    
+    // Create row array based on headers
+    const headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+    const rowData = headers.map(header => {
+      if(header === 'Timestamp') return new Date();
+      if(header === 'Record_ID') return Utilities.getUuid().substring(0,8);
+      // Ensure specific demographic fields are mapped correctly
+      if(data.demographics && data.demographics[header.toLowerCase()]) {
+          return data.demographics[header.toLowerCase()];
+      }
+      // Return 0 if null/undefined for numeric fields
+      return data[header] !== undefined ? data[header] : ""; 
+    });
+    
+    sheet.appendRow(rowData);
+    
+    return ContentService.createTextOutput(JSON.stringify({
+      status: 'success', 
+      message: 'Data recorded successfully'
+    })).setMimeType(ContentService.MimeType.JSON);
+    
+  } catch (error) {
+    return ContentService.createTextOutput(JSON.stringify({
+      status: 'error', 
+      message: error.toString()
+    })).setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+// 3. Handle GET requests for Dashboard/Admin
+function doGet(e) {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAME);
+  if(!sheet) return ContentService.createTextOutput(JSON.stringify({error: "Sheet not found"})).setMimeType(ContentService.MimeType.JSON);
+  
+  const data = sheet.getDataRange().getValues();
+  const headers = data[0];
+  const rows = data.slice(1);
+  
+  const jsonData = rows.map(row => {
+    let obj = {};
+    headers.forEach((header, i) => {
+      obj[header] = row[i];
+    });
+    return obj;
+  });
+  
+  // Always return CORS headers for GET requests from local HTML
+  return ContentService.createTextOutput(JSON.stringify({
+    status: 'success',
+    data: jsonData
+  }))
+  .setMimeType(ContentService.MimeType.JSON);
+}
+// Handle Options for CORS preflight
+function doOptions(e) {
+    const response = ContentService.createTextOutput();
+    response.setMimeType(ContentService.MimeType.TEXT);
+    return response;
+}
+                    </pre>
+                </div>
+            </div>
+            <div class="p-4 border-t bg-gray-50 rounded-b-xl flex justify-end">
+                <button onclick="closeModal('modal-gas')" class="px-4 py-2 bg-blue-600 text-white rounded font-medium hover:bg-blue-700">เข้าใจแล้ว ปิดหน้าต่าง</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Data Structures for dynamic generation
+        const problemsData = [
+            { id: 'P_V1', section: 'ด้านที่ 1: ระบบบันทึกและจัดการข้อมูลผู้สูงอายุ', text: '1. ท่านพบปัญหาในการบันทึกข้อมูลการเยี่ยมด้วยระบบกระดาษ เช่น เอกสารสูญหาย ชำรุด หรือเปียกน้ำ' },
+            { id: 'P_V2', text: '2. ท่านพบปัญหาการบันทึกข้อมูลซ้ำซ้อนหรือข้อมูลขัดแย้งกันในแบบฟอร์มต่างๆ' },
+            { id: 'P_V3', text: '3. ท่านพบปัญหาในการค้นหาข้อมูลประวัติการเยี่ยมผู้สูงอายุย้อนหลัง' },
+            { id: 'P_V4', text: '4. ท่านพบปัญหาข้อมูลผู้สูงอายุไม่เป็นปัจจุบัน ทำให้วางแผนการเยี่ยมผิดพลาด' },
+            { id: 'P_V5', text: '5. ท่านพบปัญหาความไม่แน่ใจในการใช้เครื่องมือประเมินภาวะพึ่งพิง เช่น แบบประเมิน ADL' },
+            { id: 'P_V6', section: 'ด้านที่ 2: ระบบประเมินภาวะสุขภาพและภาวะพึ่งพิง', text: '6. ท่านพบปัญหาการพกพาแบบประเมินมาตรฐานหลายฉบับขณะออกเยี่ยมภาคสนาม' },
+            { id: 'P_V7', text: '7. ท่านพบปัญหาการแปลผลการประเมินภาวะพึ่งพิงไม่ถูกต้องหรือไม่แน่ใจ' },
+            { id: 'P_V8', text: '8. ท่านพบปัญหาข้อมูลผลการประเมินไม่ถูกส่งต่อให้ทีมสาธารณสุขอย่างครบถ้วน' },
+            { id: 'P_V9', section: 'ด้านที่ 3: คลังความรู้เกี่ยวกับการดูแลผู้สูงอายุภาวะพึ่งพิง', text: '9. ท่านพบปัญหาไม่มีข้อมูลหรือแนวทางที่ถูกต้องเมื่อพบสถานการณ์ที่ไม่แน่ใจในการดูแลผู้สูงอายุ' },
+            { id: 'P_V10', text: '10. ท่านพบปัญหาการเข้าถึงข้อมูลความรู้ด้านการดูแลผู้สูงอายุที่ทันสมัยได้ยาก' },
+            { id: 'P_V11', text: '11. ท่านพบปัญหาขาดความรู้ในการดูแลผู้สูงอายุกลุ่มติดเตียงที่มีภาวะแทรกซ้อน' },
+            { id: 'P_V12', text: '12. ท่านพบปัญหาขาดความรู้ด้านการดูแลสุขภาพจิตและการสื่อสารกับผู้สูงอายุภาวะสมองเสื่อม' },
+            { id: 'P_V13', section: 'ด้านที่ 4: ระบบการติดตามและแจ้งเตือน', text: '13. ท่านพบปัญหาการพลาดการเยี่ยมผู้สูงอายุตามกำหนดเนื่องจากไม่มีระบบเตือนความจำ' },
+            { id: 'P_V14', text: '14. ท่านพบปัญหาการจัดการตารางเยี่ยมผู้สูงอายุหลายรายพร้อมกันทำให้สับสน' },
+            { id: 'P_V15', text: '15. ท่านพบปัญหาไม่ทราบล่วงหน้าเมื่อผู้สูงอายุมีอาการเปลี่ยนแปลงที่ต้องเร่งดูแล' },
+            { id: 'P_V16', text: '16. ท่านพบปัญหาการติดตามว่าผู้สูงอายุรายใดได้รับการเยี่ยมครบตามแผนแล้วหรือไม่' },
+            { id: 'P_V17', text: '17. ท่านพบปัญหาไม่ได้รับแจ้งเมื่อยาหรืออุปกรณ์การแพทย์ของผู้สูงอายุใกล้หมด' },
+            { id: 'P_V18', section: 'ด้านที่ 5: ระบบสื่อสารและประสานงานกับทีมสุขภาพ', text: '18. ท่านพบปัญหาการติดต่อสื่อสารกับทีมสาธารณสุขล่าช้าเมื่อต้องการคำปรึกษาเร่งด่วน' },
+            { id: 'P_V19', text: '19. ท่านพบปัญหาไม่มีช่องทางที่เป็นทางการในการปรึกษาทีมสุขภาพขณะทำงานภาคสนาม' },
+            { id: 'P_V20', text: '20. ท่านพบปัญหาการส่งต่อผู้สูงอายุไปยังสถานบริการสุขภาพมีขั้นตอนยุ่งยากหรือล่าช้า' },
+            { id: 'P_V21', text: '21. ท่านพบปัญหาข้อมูลสำคัญสูญหายหรือไม่ครบถ้วนในการส่งต่อผู้ป่วย' },
+            { id: 'P_V22', text: '22. ท่านพบปัญหาไม่ได้รับข้อมูลผลการรักษากลับจากสถานบริการสุขภาพหลังส่งต่อผู้สูงอายุ' },
+            { id: 'P_V23', section: 'ด้านที่ 6: ระบบรายงานและวิเคราะห์ข้อมูล', text: '23. ท่านพบปัญหาการจัดทำรายงานการเยี่ยมใช้เวลานานและมีขั้นตอนยุ่งยาก' },
+            { id: 'P_V24', text: '24. ท่านพบปัญหาข้อมูลในรายงานไม่ครบถ้วนเนื่องจากต้องรวบรวมจากเอกสารหลายชุด' },
+            { id: 'P_V25', text: '25. ท่านพบปัญหาการส่งรายงานล่าช้าหรือไม่ตรงเวลาที่กำหนด' },
+            { id: 'P_V26', text: '26. ท่านพบปัญหาไม่สามารถวิเคราะห์แนวโน้มสุขภาพผู้สูงอายุจากข้อมูลที่มีอยู่ได้' },
+            { id: 'P_V27', text: '27. ท่านพบปัญหารูปแบบรายงานที่ต้องส่งมีหลายแบบและไม่เป็นมาตรฐานเดียวกัน' }
+        ];
+
+        const needsData = [
+            { id: 'N_V1', section: 'ด้านที่ 1: ระบบบันทึกและจัดการข้อมูลผู้สูงอายุ', text: '1. ท่านต้องการระบบบันทึกข้อมูลผู้สูงอายุดิจิทัลที่ใช้งานผ่านสมาร์ทโฟนได้' },
+            { id: 'N_V2', text: '2. ท่านต้องการระบบที่สามารถถ่ายภาพประกอบการบันทึกข้อมูลการเยี่ยมได้' },
+            { id: 'N_V3', text: '3. ท่านต้องการระบบที่สามารถค้นหาข้อมูลประวัติผู้สูงอายุย้อนหลังได้อย่างรวดเร็ว' },
+            { id: 'N_V4', text: '4. ท่านต้องการระบบที่อัปเดตข้อมูลผู้สูงอายุได้แบบเรียลไทม์' },
+            { id: 'N_V5', text: '5. ท่านต้องการระบบที่สามารถบันทึกข้อมูลได้แม้ไม่มีสัญญาณอินเทอร์เน็ต' },
+            { id: 'N_V6', section: 'ด้านที่ 2: ระบบประเมินภาวะสุขภาพและภาวะพึ่งพิง', text: '6. ท่านต้องการระบบประเมินภาวะพึ่งพิงดิจิทัลที่รวมแบบประเมินมาตรฐานไว้ในที่เดียว' },
+            { id: 'N_V7', text: '7. ท่านต้องการระบบที่แปลผลการประเมินอัตโนมัติและแสดงผลเป็นภาษาที่เข้าใจง่าย' },
+            { id: 'N_V8', text: '8. ท่านต้องการระบบที่มีคำแนะนำการใช้เครื่องมือประเมินทีละขั้นตอน' },
+            { id: 'N_V9', text: '9. ท่านต้องการระบบที่บันทึกผลการประเมินและส่งต่อข้อมูลให้ทีมสาธารณสุขได้อัตโนมัติ' },
+            { id: 'N_V10', text: '10. ท่านต้องการระบบที่เปรียบเทียบผลการประเมินในแต่ละครั้งเพื่อติดตามความเปลี่ยนแปลง' },
+            { id: 'N_V11', section: 'ด้านที่ 3: คลังความรู้เกี่ยวกับการดูแลผู้สูงอายุภาวะพึ่งพิง', text: '11. ท่านต้องการคลังความรู้ดิจิทัลที่เข้าถึงได้ง่ายผ่านสมาร์ทโฟนขณะทำงานภาคสนาม' },
+            { id: 'N_V12', text: '12. ท่านต้องการความรู้เกี่ยวกับการดูแลผู้สูงอายุติดเตียงและการป้องกันแผลกดทับ' },
+            { id: 'N_V13', text: '13. ท่านต้องการความรู้เกี่ยวกับการดูแลผู้สูงอายุที่มีโรคเรื้อรัง เช่น เบาหวาน ความดันโลหิตสูง' },
+            { id: 'N_V14', text: '14. ท่านต้องการความรู้เกี่ยวกับการดูแลสุขภาพจิตและการสื่อสารกับผู้สูงอายุและครอบครัว' },
+            { id: 'N_V15', text: '15. ท่านต้องการระบบแจ้งเตือนเมื่อมีความรู้หรือแนวทางปฏิบัติใหม่ที่เกี่ยวข้องกับการดูแลผู้สูงอายุ' },
+            { id: 'N_V16', section: 'ด้านที่ 4: ระบบการติดตามและแจ้งเตือนอัตโนมัติ', text: '16. ท่านต้องการระบบแจ้งเตือนอัตโนมัติล่วงหน้าก่อนถึงกำหนดการเยี่ยมผู้สูงอายุแต่ละราย' },
+            { id: 'N_V17', text: '17. ท่านต้องการระบบแสดงตารางนัดเยี่ยมประจำวัน/สัปดาห์ที่ชัดเจนและปรับเปลี่ยนได้' },
+            { id: 'N_V18', text: '18. ท่านต้องการระบบแจ้งเตือนเมื่อพบสัญญาณเตือนด้านสุขภาพในผู้สูงอายุที่ต้องดูแลเร่งด่วน' },
+            { id: 'N_V19', text: '19. ท่านต้องการระบบที่บันทึกและแสดงสถานการณ์เยี่ยมว่าดำเนินการแล้วหรือยังในแต่ละราย' },
+            { id: 'N_V20', text: '20. ท่านต้องการระบบแจ้งเตือนเมื่อยาหรืออุปกรณ์การแพทย์ของผู้สูงอายุใกล้หมด' },
+            { id: 'N_V21', section: 'ด้านที่ 5: ระบบสื่อสารและประสานงานกับทีมสุขภาพ', text: '21. ท่านต้องการระบบแชทหรือสื่อสารออนไลน์กับทีมสาธารณสุข' },
+            { id: 'N_V22', text: '22. ท่านต้องการระบบปรึกษาทางการแพทย์ออนไลน์เมื่อพบผู้สูงอายุที่มีอาการผิดปกติ' },
+            { id: 'N_V23', text: '23. ท่านต้องการระบบส่งต่อข้อมูลผู้สูงอายุไปยังสถานบริการสุขภาพที่สมบูรณ์และรวดเร็ว' },
+            { id: 'N_V24', text: '24. ท่านต้องการระบบรับทราบผลการรักษาและแผนการดูแลต่อเนื่อง' },
+            { id: 'N_V25', text: '25. ท่านต้องการระบบแจ้งเหตุฉุกเฉินที่เชื่อมต่อกับทีมสุขภาพและหน่วยกู้ชีพได้ทันที' },
+            { id: 'N_V26', section: 'ด้านที่ 6: ระบบรายงานและวิเคราะห์ข้อมูล', text: '26. ท่านต้องการระบบสรุปรายงานผลการเยี่ยมจากข้อมูลที่บันทึกในระบบ' },
+            { id: 'N_V27', text: '27. ท่านต้องการระบบส่งรายงานผ่านแอปพลิเคชันได้โดยตรง' },
+            { id: 'N_V28', text: '28. ท่านต้องการระบบแสดงสรุปภาพรวมการเยี่ยมรายสัปดาห์และรายเดือนของตนเอง' },
+            { id: 'N_V29', text: '29. ท่านต้องการระบบที่แสดงแนวโน้มการเปลี่ยนแปลงสุขภาพของผู้สูงอายุ' },
+            { id: 'N_V30', text: '30. ท่านต้องการระบบรายงานที่เป็นมาตรฐานเดียวกันและตรงตามที่หน่วยงานต้นสังกัดกำหนด' }
+        ];
+
+        // Global State
+        let localDB = JSON.parse(localStorage.getItem('caregiver_research_data') || '[]');
+        let gasUrl = localStorage.getItem('gas_webhook_url') || 'https://script.google.com/macros/s/AKfycbz9ZzN6_lXtk1jhpLLmUEccJe8uck2UXyGab3KNQ0FdowYeHHS9CfjhTBJLZx8oMG_4mA/exec';
+        let charts = {}; // Store chart instances to destroy before re-render
+
+        window.onload = function() {
+            generateLikertInputs('prob-container', problemsData, 'P_V');
+            generateLikertInputs('need-container', needsData, 'N_V');
+            updateGasStatusUI();
+            setNewRecordId();
+            
+            // Check auth state
+            if(sessionStorage.getItem('adminAuth') === 'true') {
+                document.getElementById('nav-admin').innerHTML = '<i class="fa-solid fa-unlock text-green-400 mr-1"></i> จัดการข้อมูล';
+            }
+        };
+
+        function generateLikertInputs(containerId, dataArray, prefix) {
+            const container = document.getElementById(containerId);
+            let html = '';
+
+            dataArray.forEach(item => {
+                if (item.section) {
+                    html += `<div class="bg-blue-100 px-4 py-2 mt-6 mb-4 rounded-md font-bold text-blue-900 shadow-sm border-l-4 border-blue-600">${item.section}</div>`;
+                }
+                
+                html += `
+                <div class="bg-white p-4 rounded-lg border border-gray-200 shadow-sm hover:shadow-md transition">
+                    <p class="text-gray-800 font-medium mb-3">${item.text}</p>
+                    <div class="likert-group">
+                        <div class="likert-btn"><input type="radio" id="${item.id}_1" name="${item.id}" value="1"><label for="${item.id}_1">1</label></div>
+                        <div class="likert-btn"><input type="radio" id="${item.id}_2" name="${item.id}" value="2"><label for="${item.id}_2">2</label></div>
+                        <div class="likert-btn"><input type="radio" id="${item.id}_3" name="${item.id}" value="3"><label for="${item.id}_3">3</label></div>
+                        <div class="likert-btn"><input type="radio" id="${item.id}_4" name="${item.id}" value="4"><label for="${item.id}_4">4</label></div>
+                        <div class="likert-btn"><input type="radio" id="${item.id}_5" name="${item.id}" value="5"><label for="${item.id}_5">5</label></div>
+                    </div>
+                </div>
+                `;
+            });
+            container.innerHTML = html;
+        }
+
+        function switchView(viewName) {
+            document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`view-${viewName}`).classList.remove('hidden');
+            
+            // Update Nav Active State
+            document.getElementById('nav-form').className = `px-3 py-2 rounded-md text-sm font-medium transition ${viewName==='form' ? 'bg-blue-900 text-white' : 'text-blue-100 hover:bg-blue-700'}`;
+            document.getElementById('nav-dashboard').className = `px-3 py-2 rounded-md text-sm font-medium transition ${viewName==='dashboard' ? 'bg-blue-900 text-white' : 'text-blue-100 hover:bg-blue-700'}`;
+            
+            if (viewName === 'dashboard') {
+                renderDashboard();
+            }
+        }
+
+        function setNewRecordId() {
+            const nextIdNum = localDB.length + 1;
+            document.getElementById('record_id_display').value = 'CG-' + String(nextIdNum).padStart(4, '0');
+        }
+
+        function nextSection(sectionNum) {
+            // Basic validation before moving next
+            if(sectionNum === 2) {
+                const requiredRadioNames = ['gender', 'education', 'training', 'smartphone_skill', 'app_usage'];
+                const requiredInputNames = ['age', 'experience', 'quantity'];
+                let isValid = true;
+                
+                for(let name of requiredRadioNames) {
+                    if(!document.querySelector(`input[name="${name}"]:checked`)) {
+                        isValid = false;
+                        break;
+                    }
+                }
+                for(let name of requiredInputNames) {
+                    const el = document.querySelector(`input[name="${name}"]`);
+                    if(!el || el.value.trim() === '') {
+                        isValid = false;
+                        break;
+                    }
+                }
+
+                if(!isValid) {
+                    showToast('กรุณาตอบคำถามที่มีเครื่องหมาย * ให้ครบถ้วน', 'error');
+                    return;
+                }
+            }
+            
+            document.querySelectorAll('.form-section').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`section${sectionNum}`).classList.remove('hidden');
+            
+            // Update Progress Bar
+            const progress = {1: 33, 2: 66, 3: 100};
+            document.getElementById('progressBar').style.width = `${progress[sectionNum]}%`;
+            
+            window.scrollTo(0, 0);
+        }
+
+        function showToast(message, type='success') {
+            const toast = document.getElementById('toast');
+            toast.innerText = message;
+            toast.style.backgroundColor = type === 'error' ? '#ef4444' : '#10b981';
+            toast.className = "show";
+            setTimeout(function(){ toast.className = toast.className.replace("show", ""); }, 3000);
+        }
+
+        function showLoading(show, text='กำลังประมวลผล...') {
+            document.getElementById('loading-text').innerText = text;
+            if(show) {
+                document.getElementById('loading-overlay').classList.remove('hidden');
+            } else {
+                document.getElementById('loading-overlay').classList.add('hidden');
+            }
+        }
+
+        document.getElementById('researchForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            // Collect Form Data
+            const formData = new FormData(this);
+            const payload = {
+                Timestamp: new Date().toISOString(),
+                Record_ID: document.getElementById('record_id_display').value,
+                demographics: {}
+            };
+
+            for (let [key, value] of formData.entries()) {
+                if(key === 'record_id') continue; // Skip displaying id as demographic field
+                if (key.startsWith('P_V') || key.startsWith('N_V')) {
+                    payload[key] = parseInt(value);
+                } else {
+                    payload.demographics[key] = value;
+                    // Flatten mapping for GAS schema simplicity
+                    payload[key.charAt(0).toUpperCase() + key.slice(1)] = value; 
+                }
+            }
+
+            // Save to LocalStorage instantly
+            localDB.push(payload);
+            localStorage.setItem('caregiver_research_data', JSON.stringify(localDB));
+
+            // Sync to GAS if URL is configured
+            if (gasUrl) {
+                showLoading(true, 'กำลังบันทึกข้อมูลขึ้นระบบคลาวด์...');
+                try {
+                    const response = await fetch(gasUrl, {
+                        method: 'POST',
+                        body: JSON.stringify(payload),
+                        // Note: Depending on GAS CORS setup, no-cors might be needed but limits reading response
+                        // mode: 'no-cors' 
+                    });
+                    
+                    showLoading(false);
+                    showToast('บันทึกข้อมูลสำเร็จ (Local & Cloud)');
+                    resetForm();
+                } catch (error) {
+                    showLoading(false);
+                    showToast('บันทึก Local สำเร็จ แต่เชื่อมต่อ Cloud ล้มเหลว โปรดเช็คเน็ต', 'error');
+                    console.error('GAS Error:', error);
+                    resetForm();
+                }
+            } else {
+                showToast('บันทึกข้อมูลสำเร็จ (Local Storage เท่านั้น)');
+                resetForm();
+            }
+        });
+
+        function resetForm() {
+            document.getElementById('researchForm').reset();
+            // Reset dynamic fields
+            document.getElementById('training_detail').classList.add('hidden');
+            document.getElementById('app_detail').classList.add('hidden');
+            setNewRecordId();
+            // Go to start
+            nextSection(1);
+        }
+
+        function renderDashboard() {
+            if(localDB.length === 0) {
+                document.getElementById('dash-total-n').innerText = "0";
+                return;
+            }
+
+            // 1. Basic Stats
+            const n = localDB.length;
+            document.getElementById('dash-total-n').innerText = n;
+
+            // Calculate overall averages
+            let totalProb = 0, probCount = 0;
+            let totalNeed = 0, needCount = 0;
+            let skilledCount = 0;
+
+            localDB.forEach(record => {
+                // Skills check
+                if(record.demographics.smartphone_skill === 'ใช้ได้คล่อง' || record.demographics.smartphone_skill === 'ใช้ได้บ้าง') {
+                    skilledCount++;
+                }
+
+                // Sum Likert scores
+                for(let i=1; i<=27; i++) {
+                    const val = record['P_V'+i];
+                    if(val) { totalProb += val; probCount++; }
+                }
+                for(let i=1; i<=30; i++) {
+                    const val = record['N_V'+i];
+                    if(val) { totalNeed += val; needCount++; }
+                }
+            });
+
+            document.getElementById('dash-avg-prob').innerText = probCount > 0 ? (totalProb / probCount).toFixed(2) : '0.00';
+            document.getElementById('dash-avg-need').innerText = needCount > 0 ? (totalNeed / needCount).toFixed(2) : '0.00';
+            document.getElementById('dash-tech-skill').innerText = Math.round((skilledCount/n)*100) + '%';
+
+            // 2. Charts
+            renderDemographicsCharts();
+            renderRadarChart();
+            
+            // 3. Data Tables
+            renderAnalysisTable('prob'); // Default tab
+        }
+
+        function calculateMeanSD(dataArray, varName) {
+            let sum = 0;
+            let count = 0;
+            let validValues = [];
+
+            dataArray.forEach(rec => {
+                const val = rec[varName];
+                if(val && typeof val === 'number') {
+                    sum += val;
+                    count++;
+                    validValues.push(val);
+                }
+            });
+
+            if(count === 0) return { mean: 0, sd: 0, n: 0 };
+            
+            const mean = sum / count;
+            
+            // Calculate SD
+            let sqDiffSum = 0;
+            validValues.forEach(val => {
+                sqDiffSum += Math.pow(val - mean, 2);
+            });
+            // Sample standard deviation (n-1)
+            const sd = count > 1 ? Math.sqrt(sqDiffSum / (count - 1)) : 0;
+
+            return { mean: parseFloat(mean.toFixed(2)), sd: parseFloat(sd.toFixed(2)), n: count };
+        }
+
+        function getLikertInterpretation(mean) {
+            if(mean >= 4.5) return '<span class="text-green-600 font-bold">มากที่สุด</span>';
+            if(mean >= 3.5) return '<span class="text-lime-600 font-semibold">มาก</span>';
+            if(mean >= 2.5) return '<span class="text-yellow-600 font-semibold">ปานกลาง</span>';
+            if(mean >= 1.5) return '<span class="text-orange-500 font-medium">น้อย</span>';
+            if(mean > 0) return '<span class="text-red-500 font-medium">น้อยที่สุด</span>';
+            return '<span class="text-gray-400">ไม่มีข้อมูล</span>';
+        }
+
+        function renderAnalysisTable(type) {
+            // Update Tab UI
+            document.getElementById('btn-tab-prob').className = type === 'prob' ? 'px-4 py-2 bg-blue-600 text-white rounded font-medium' : 'px-4 py-2 bg-gray-200 text-gray-700 rounded font-medium hover:bg-gray-300';
+            document.getElementById('btn-tab-need').className = type === 'need' ? 'px-4 py-2 bg-blue-600 text-white rounded font-medium' : 'px-4 py-2 bg-gray-200 text-gray-700 rounded font-medium hover:bg-gray-300';
+
+            const tbody = document.getElementById('analysisTableBody');
+            tbody.innerHTML = '';
+
+            const varData = type === 'prob' ? problemsData : needsData;
+            const prefix = type === 'prob' ? 'P_V' : 'N_V';
+
+            // Calculate stats for all variables and sort
+            let results = [];
+            varData.forEach(item => {
+                const stats = calculateMeanSD(localDB, item.id);
+                results.push({
+                    id: item.id,
+                    text: item.text,
+                    mean: stats.mean,
+                    sd: stats.sd,
+                    n: stats.n
+                });
+            });
+
+            // Sort by Mean descending
+            results.sort((a, b) => b.mean - a.mean);
+
+            results.forEach(res => {
+                const html = `
+                    <tr class="hover:bg-gray-50 transition">
+                        <td class="px-6 py-4 text-sm text-gray-800">${res.text} <br><span class="text-xs text-gray-400">n=${res.n}</span></td>
+                        <td class="px-6 py-4 text-center text-sm font-bold text-gray-900">${res.mean.toFixed(2)}</td>
+                        <td class="px-6 py-4 text-center text-sm text-gray-600">${res.sd.toFixed(2)}</td>
+                        <td class="px-6 py-4 text-center text-sm">${getLikertInterpretation(res.mean)}</td>
+                    </tr>
+                `;
+                tbody.insertAdjacentHTML('beforeend', html);
+            });
+        }
+
+        function renderDemographicsCharts() {
+            if(charts.age) charts.age.destroy();
+            if(charts.exp) charts.exp.destroy();
+
+            // Prepare Data
+            const ageCounts = {"น้อยกว่า 25 ปี":0, "25–34 ปี":0, "35–44 ปี":0, "45–54 ปี":0, "55 ปีขึ้นไป":0};
+            const expCounts = {"น้อยกว่า 1 ปี":0, "1 – 3 ปี":0, "4 – 6 ปี":0, "มากกว่า 6 ปี":0};
+
+            localDB.forEach(rec => {
+                // Bin Age Numeric Data
+                if(rec.demographics.age) {
+                    let a = parseFloat(rec.demographics.age);
+                    if(a < 25) ageCounts["น้อยกว่า 25 ปี"]++;
+                    else if(a >= 25 && a <= 34) ageCounts["25–34 ปี"]++;
+                    else if(a >= 35 && a <= 44) ageCounts["35–44 ปี"]++;
+                    else if(a >= 45 && a <= 54) ageCounts["45–54 ปี"]++;
+                    else if(a >= 55) ageCounts["55 ปีขึ้นไป"]++;
+                }
+                
+                // Bin Experience Numeric Data
+                if(rec.demographics.experience) {
+                    let e = parseFloat(rec.demographics.experience);
+                    if(e < 1) expCounts["น้อยกว่า 1 ปี"]++;
+                    else if(e >= 1 && e <= 3) expCounts["1 – 3 ปี"]++;
+                    else if(e > 3 && e <= 6) expCounts["4 – 6 ปี"]++;
+                    else if(e > 6) expCounts["มากกว่า 6 ปี"]++;
+                }
+            });
+
+            // Age Chart (Pie)
+            const ctxAge = document.getElementById('chartAge').getContext('2d');
+            charts.age = new Chart(ctxAge, {
+                type: 'pie',
+                data: {
+                    labels: Object.keys(ageCounts),
+                    datasets: [{
+                        data: Object.values(ageCounts),
+                        backgroundColor: ['#60a5fa', '#34d399', '#fbbf24', '#f87171', '#a78bfa']
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { title: { display: true, text: 'ช่วงอายุ' } } }
+            });
+
+            // Experience Chart (Doughnut)
+            const ctxExp = document.getElementById('chartExp').getContext('2d');
+            charts.exp = new Chart(ctxExp, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(expCounts),
+                    datasets: [{
+                        data: Object.values(expCounts),
+                        backgroundColor: ['#3b82f6', '#10b981', '#f59e0b']
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { title: { display: true, text: 'ประสบการณ์ดูแล' } } }
+            });
+        }
+
+        function renderRadarChart() {
+            if(charts.radar) charts.radar.destroy();
+
+            // We have 6 Domains. Let's calculate domain averages.
+            // Problem domains: 1-5, 6-8, 9-12, 13-17, 18-22, 23-27
+            // Need domains: 1-5, 6-10, 11-15, 16-20, 21-25, 26-30
+            const pDomains = [[1,5],[6,8],[9,12],[13,17],[18,22],[23,27]];
+            const nDomains = [[1,5],[6,10],[11,15],[16,20],[21,25],[26,30]];
+            
+            let pMeans = [], nMeans = [];
+
+            for(let i=0; i<6; i++) {
+                let pSum = 0, pCount = 0;
+                for(let v=pDomains[i][0]; v<=pDomains[i][1]; v++) {
+                    const stat = calculateMeanSD(localDB, 'P_V'+v);
+                    pSum += stat.mean; pCount++;
+                }
+                pMeans.push(pCount > 0 ? parseFloat((pSum/pCount).toFixed(2)) : 0);
+
+                let nSum = 0, nCount = 0;
+                for(let v=nDomains[i][0]; v<=nDomains[i][1]; v++) {
+                    const stat = calculateMeanSD(localDB, 'N_V'+v);
+                    nSum += stat.mean; nCount++;
+                }
+                nMeans.push(nCount > 0 ? parseFloat((nSum/nCount).toFixed(2)) : 0);
+            }
+
+            const ctxRadar = document.getElementById('chartRadar').getContext('2d');
+            charts.radar = new Chart(ctxRadar, {
+                type: 'radar',
+                data: {
+                    labels: ['การจัดการข้อมูล', 'ประเมินสุขภาพ', 'คลังความรู้', 'แจ้งเตือน', 'สื่อสารทีมแพทย์', 'การทำรายงาน'],
+                    datasets: [
+                        {
+                            label: 'ระดับปัญหา',
+                            data: pMeans,
+                            backgroundColor: 'rgba(239, 68, 68, 0.2)',
+                            borderColor: 'rgb(239, 68, 68)',
+                            pointBackgroundColor: 'rgb(239, 68, 68)'
+                        },
+                        {
+                            label: 'ระดับความต้องการ',
+                            data: nMeans,
+                            backgroundColor: 'rgba(34, 197, 94, 0.2)',
+                            borderColor: 'rgb(34, 197, 94)',
+                            pointBackgroundColor: 'rgb(34, 197, 94)'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    scales: { r: { min: 0, max: 5, ticks: { stepSize: 1 } } }
+                }
+            });
+        }
+
+        function showGasConfig() {
+            document.getElementById('modal-gas').classList.remove('hidden');
+            document.getElementById('gas-url-input').value = gasUrl;
+            updateGasStatusUI();
+        }
+
+        function saveGasUrl() {
+            const url = document.getElementById('gas-url-input').value.trim();
+            localStorage.setItem('gas_webhook_url', url);
+            gasUrl = url;
+            updateGasStatusUI();
+            showToast('บันทึก Webhook URL เรียบร้อยแล้ว');
+        }
+
+        function updateGasStatusUI() {
+            const indicator = document.getElementById('gasStatusIndicator');
+            const statusText = document.getElementById('gasStatusText');
+            if(gasUrl) {
+                indicator.className = "inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800";
+                indicator.innerHTML = '<i class="fa-solid fa-cloud-check mr-1"></i> เชื่อมต่อ GAS แล้ว';
+                if(statusText) statusText.innerText = "เชื่อมต่อระบบคลาวด์แล้ว ข้อมูลจะถูกซิงค์อัตโนมัติ";
+            } else {
+                indicator.className = "inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800";
+                indicator.innerHTML = '<i class="fa-solid fa-hard-drive mr-1"></i> โหมดออฟไลน์ Local';
+                if(statusText) statusText.innerText = "บันทึกข้อมูลลงเครื่องเท่านั้น (ยังไม่ตั้งค่า URL)";
+            }
+        }
+
+        function copyGasCode() {
+            const code = document.querySelector('#modal-gas pre').innerText;
+            navigator.clipboard.writeText(code).then(() => {
+                showToast('คัดลอกโค้ดเรียบร้อยแล้ว');
+            });
+        }
+
+        async function fetchDataFromGAS() {
+            if(!gasUrl) {
+                showToast('กรุณาตั้งค่า GAS Webhook URL ก่อนดึงข้อมูล', 'error');
+                return;
+            }
+            
+            showLoading(true, 'กำลังดึงข้อมูลจาก Google Sheets...');
+            try {
+                // Assuming doGet is configured in GAS
+                const response = await fetch(gasUrl);
+                const result = await response.json();
+                
+                if(result.status === 'success' && result.data) {
+                    // Reconstruct data to match local format
+                    const mappedData = result.data.map(row => {
+                        let obj = {
+                            Timestamp: row.Timestamp,
+                            Record_ID: row.Record_ID || ('ID_' + Math.random().toString(36).substr(2, 6)),
+                            demographics: {
+                                gender: row.Gender,
+                                age: row.Age,
+                                education: row.Education,
+                                experience: row.Experience,
+                                quantity: row.Quantity,
+                                training: row.Training,
+                                training_detail: row.Training_Detail,
+                                smartphone_skill: row.Smartphone_Skill,
+                                app_usage: row.App_Usage,
+                                app_detail: row.App_Detail
+                            }
+                        };
+                        for(let i=1; i<=27; i++) obj['P_V'+i] = parseInt(row['P_V'+i]) || null;
+                        for(let i=1; i<=30; i++) obj['N_V'+i] = parseInt(row['N_V'+i]) || null;
+                        return obj;
+                    });
+                    
+                    localDB = mappedData;
+                    localStorage.setItem('caregiver_research_data', JSON.stringify(localDB));
+                    document.getElementById('lastSyncTime').innerText = new Date().toLocaleString('th-TH');
+                    renderDashboard();
+                    if(!document.getElementById('view-admin').classList.contains('hidden')) renderAdminTable();
+                    showToast('ซิงค์ข้อมูลสำเร็จ จำนวน ' + mappedData.length + ' รายการ');
+                } else {
+                    throw new Error("Invalid format");
+                }
+            } catch (error) {
+                console.error('Fetch error:', error);
+                showToast('ไม่สามารถดึงข้อมูลได้ (อาจติดปัญหา CORS หรือไม่มีฟังก์ชัน doGet)', 'error');
+            }
+            showLoading(false);
+        }
+
+        function showAdminLogin() {
+            if(sessionStorage.getItem('adminAuth') === 'true') {
+                switchView('admin');
+                renderAdminTable();
+            } else {
+                document.getElementById('modal-login').classList.remove('hidden');
+                document.getElementById('login-pass').value = '';
+                document.getElementById('login-error').classList.add('hidden');
+            }
+        }
+
+        function attemptLogin() {
+            const user = document.getElementById('login-user').value;
+            const pass = document.getElementById('login-pass').value;
+            
+            if(user === 'admin' && pass === '1234') {
+                sessionStorage.setItem('adminAuth', 'true');
+                closeModal('modal-login');
+                document.getElementById('nav-admin').innerHTML = '<i class="fa-solid fa-unlock text-green-400 mr-1"></i> จัดการข้อมูล';
+                switchView('admin');
+                renderAdminTable();
+                showToast('เข้าสู่ระบบสำเร็จ');
+            } else {
+                document.getElementById('login-error').classList.remove('hidden');
+            }
+        }
+
+        function logoutAdmin() {
+            sessionStorage.removeItem('adminAuth');
+            document.getElementById('nav-admin').innerHTML = '<i class="fa-solid fa-user-shield mr-1"></i> ผู้ดูแลระบบ';
+            switchView('form');
+            showToast('ออกจากระบบเรียบร้อย');
+        }
+
+        function renderAdminTable() {
+            const tbody = document.getElementById('adminTableBody');
+            tbody.innerHTML = '';
+
+            localDB.forEach((rec, index) => {
+                // Calculate missing variables
+                let answeredCount = 0;
+                for(let i=1; i<=27; i++) if(rec['P_V'+i]) answeredCount++;
+                for(let i=1; i<=30; i++) if(rec['N_V'+i]) answeredCount++;
+
+                const totalVars = 57; // 27 probs + 30 needs
+                const isComplete = answeredCount === totalVars;
+                const statusBadge = isComplete 
+                    ? `<span class="px-2 py-1 bg-green-100 text-green-800 rounded-full text-xs font-bold">สมบูรณ์</span>`
+                    : `<span class="px-2 py-1 bg-red-100 text-red-800 rounded-full text-xs font-bold">ข้อมูลแหว่ง (${totalVars-answeredCount})</span>`;
+
+                const d = new Date(rec.Timestamp);
+                const timeStr = `${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`;
+
+                const html = `
+                    <tr class="hover:bg-blue-50 cursor-pointer transition border-b" onclick="openEditModal(${index})">
+                        <td class="px-4 py-3"><div class="font-medium text-blue-600">${rec.Record_ID || 'Local_'+index}</div><div class="text-xs text-gray-500">${timeStr}</div></td>
+                        <td class="px-4 py-3">${rec.demographics.gender || '-'}, ${rec.demographics.age || '-'}</td>
+                        <td class="px-4 py-3 text-center font-mono ${isComplete ? 'text-green-600' : 'text-red-600 font-bold'}">${answeredCount} / ${totalVars}</td>
+                        <td class="px-4 py-3 text-center">${statusBadge}</td>
+                        <td class="px-4 py-3 text-center">
+                            <button class="text-blue-500 hover:text-blue-700 p-1"><i class="fa-solid fa-pen-to-square"></i></button>
+                        </td>
+                    </tr>
+                `;
+                tbody.insertAdjacentHTML('beforeend', html);
+            });
+        }
+
+        let editingIndex = -1;
+
+        function openEditModal(index) {
+            editingIndex = index;
+            const rec = localDB[index];
+            document.getElementById('edit-record-id').innerText = rec.Record_ID || 'Local Record';
+            document.getElementById('modal-edit').classList.remove('hidden');
+
+            const container = document.getElementById('edit-form-container');
+            
+            // Generate grid of inputs for all variables
+            let html = `
+                <div class="mb-4 p-3 bg-yellow-50 text-yellow-800 text-sm rounded border border-yellow-200">
+                    <i class="fa-solid fa-info-circle mr-1"></i> ค้นหาช่องว่าง (0 หรือ ว่างเปล่า) เพื่อเติม Missing Data และกดบันทึก
+                </div>
+                <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3">
+            `;
+
+            // Demographic summary (read-only for now to keep UI simple, but can be made editable)
+            html += `<div class="col-span-full border-b pb-2 font-bold mt-2">ข้อมูลผู้ตอบ: ${rec.demographics.gender}, ${rec.demographics.age}, ${rec.demographics.education}</div>`;
+
+            // Problems
+            html += `<div class="col-span-full font-bold mt-4 text-red-700 border-b">ระดับปัญหา (1-5)</div>`;
+            for(let i=1; i<=27; i++) {
+                const val = rec['P_V'+i] || '';
+                const bgClass = !val ? 'bg-red-50 border-red-400' : 'bg-white border-gray-300';
+                html += `
+                    <div class="flex flex-col">
+                        <label class="text-xs text-gray-600 mb-1">P_V${i}</label>
+                        <input type="number" id="edit_P_V${i}" min="1" max="5" value="${val}" class="border rounded px-2 py-1 text-center font-mono ${bgClass} focus:ring focus:ring-blue-200 outline-none">
+                    </div>
+                `;
+            }
+
+            // Needs
+            html += `<div class="col-span-full font-bold mt-4 text-green-700 border-b">ระดับความต้องการ (1-5)</div>`;
+            for(let i=1; i<=30; i++) {
+                const val = rec['N_V'+i] || '';
+                const bgClass = !val ? 'bg-red-50 border-red-400' : 'bg-white border-gray-300';
+                html += `
+                    <div class="flex flex-col">
+                        <label class="text-xs text-gray-600 mb-1">N_V${i}</label>
+                        <input type="number" id="edit_N_V${i}" min="1" max="5" value="${val}" class="border rounded px-2 py-1 text-center font-mono ${bgClass} focus:ring focus:ring-blue-200 outline-none">
+                    </div>
+                `;
+            }
+
+            html += `</div>`;
+            container.innerHTML = html;
+        }
+
+        function saveEditedRecord() {
+            if(editingIndex === -1) return;
+            const rec = localDB[editingIndex];
+
+            // Update values from DOM
+            for(let i=1; i<=27; i++) {
+                const el = document.getElementById('edit_P_V'+i);
+                if(el && el.value) rec['P_V'+i] = parseInt(el.value);
+            }
+            for(let i=1; i<=30; i++) {
+                const el = document.getElementById('edit_N_V'+i);
+                if(el && el.value) rec['N_V'+i] = parseInt(el.value);
+            }
+
+            // Save back to local storage
+            localStorage.setItem('caregiver_research_data', JSON.stringify(localDB));
+            
+            showToast('บันทึกการแก้ไขข้อมูล Local เรียบร้อยแล้ว');
+            closeModal('modal-edit');
+            renderAdminTable(); // Refresh table
+            
+            // Note: In a full production system, you would also PUT/POST this specific record back to GAS to update the sheet.
+            // For this app, it updates local, and a fresh push or manual sheet edit handles the backend.
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+    </script>
+</body>
+</html>
